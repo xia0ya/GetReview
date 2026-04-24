@@ -28,6 +28,17 @@ class Product:
             raise ValueError("URL is required")
 
 
+# Anti-detection stealth scripts
+STEALTH_JS = '''
+Object.defineProperty(navigator, 'webdriver', { get: () => false });
+delete window.cdc_adoQpoasnfaapdkofahrepdgpnhkgeL;
+delete window.__webdriver_evaluate;
+delete window.__webdriver_script_function;
+delete window.__webdriver_script_func;
+delete window.__webdriver_script_fn;
+'''
+
+
 class ProductListScraper:
     """Scrapes product lists from Amazon search results and Best Sellers pages."""
 
@@ -96,26 +107,32 @@ class ProductListScraper:
 
                 # Get title - try multiple selectors
                 title = (
-                    element.locator("h2 a span").first.text_content()
-                    or element.locator("h2 a").first.get_attribute("title")
+                    element.locator("a span").first.text_content()
+                    or element.locator("a").first.get_attribute("title")
                     or element.locator("span[class*='a-text-normal']").first.text_content()
                     or ""
                 ).strip()
 
-                # Get brand - usually in a[data-a-html-attrs] or similar
-                brand = (
-                    element.locator("[class*='a-color-secondary']").first.text_content()
-                    or element.locator("a[class*='brand']").first.text_content()
-                    or ""
-                ).strip()
-                if brand:
-                    brand = brand.replace("Visit the ", "").replace(" Store", "").strip()
+                # Skip if title is empty or looks like price info
+                if not title or title.startswith('('):
+                    continue
+
+                # Get brand - simplified
+                brand_elem = element.locator("[class*='a-color-secondary']").first
+                if brand_elem.count() > 0:
+                    brand = brand_elem.text_content().strip()
+                    if brand.startswith('('):
+                        brand = None
+                    elif brand:
+                        brand = brand.replace("Visit the ", "").replace(" Store", "").strip()
+                else:
+                    brand = None
 
                 if title:
                     products.append(Product(
                         asin=asin,
                         title=title,
-                        brand=brand if brand else None,
+                        brand=brand,
                         url=url,
                     ))
             except Exception:
@@ -123,16 +140,17 @@ class ProductListScraper:
 
         return products
 
-    def scrape(self, url: str, max_products: int = 50) -> list[Product]:
+    def scrape(self, url: str = None, max_products: int = 50) -> list[Product]:
         """Scrape product list from a given URL.
 
         Args:
-            url: Amazon URL to scrape (search results, Best Sellers, etc.).
+            url: Amazon URL to scrape. Defaults to config.BASE_URL.
             max_products: Maximum number of products to collect. Defaults to 50.
 
         Returns:
             List of Product objects.
         """
+        url = url or config.BASE_URL
         all_products = []
 
         with sync_playwright() as p:
@@ -142,6 +160,9 @@ class ProductListScraper:
                     "--disable-blink-features=AutomationControlled",
                     "--no-sandbox",
                     "--disable-dev-shm-usage",
+                    "--disable-setuid-sandbox",
+                    "--disable-web-security",
+                    "--lang=en-US",
                 ],
             )
 
@@ -151,46 +172,27 @@ class ProductListScraper:
                 "user_agent": (
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                     "AppleWebKit/537.36 (KHTML, like Gecko) "
-                    "Chrome/120.0.0.0 Safari/537.36"
+                    "Chrome/121.0.0.0 Safari/537.36"
                 ),
+                "locale": "en-US",
             }
             if proxy:
                 context_options["proxy"] = proxy
 
             context = browser.new_context(**context_options)
+            context.add_init_script(STEALTH_JS)
             page = context.new_page()
 
-            page.goto(url, wait_until="domcontentloaded")
-            self.rate_limiter.sync_wait()
+            try:
+                page.goto(url, wait_until="domcontentloaded")
+                page.wait_for_timeout(3000)  # Wait for content to load
 
-            # Scroll to load lazy content
-            self._human_like_scroll(page)
-
-            # Extract initial products
-            products = self._extract_products_from_page(page)
-            all_products.extend(products)
-
-            # Handle pagination if needed (load more button)
-            while len(all_products) < max_products:
-                try:
-                    load_more = page.locator(
-                        "span:has-text('Load more results'), "
-                        "button:has-text('Load more results')"
-                    )
-                    if load_more.count() > 0:
-                        load_more.first.click()
-                        page.wait_for_load_state("networkidle")
-                        self._human_like_scroll(page)
-                        products = self._extract_products_from_page(page)
-                        all_products.extend(products)
-                        self.rate_limiter.sync_wait()
-                    else:
-                        break
-                except Exception:
-                    break
-
-            context.close()
-            browser.close()
+                # Extract initial products
+                products = self._extract_products_from_page(page)
+                all_products.extend(products)
+            finally:
+                context.close()
+                browser.close()
 
         # Limit to max_products
         return all_products[:max_products]

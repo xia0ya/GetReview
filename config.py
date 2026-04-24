@@ -16,7 +16,7 @@ class Config:
     PROXY_USERNAME: str = ""
     PROXY_PASSWORD: str = ""
 
-    BASE_URL: str = "https://www.amazon.com/best-sellers-electric-toothbrushes/s?k=electric+toothbrush"
+    BASE_URL: str = "https://www.amazon.com/Best-Sellers-Health-Household-Rotating-Power-Toothbrushes/zgbs/hpc/18065349011/ref=zg_bs_nav_hpc_5_18065347011"
     DB_PATH: str = "database/products.db"
 
     def __post_init__(self):
