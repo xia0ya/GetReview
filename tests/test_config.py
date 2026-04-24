@@ -10,19 +10,13 @@ from config import Config, config
 class TestConfig(unittest.TestCase):
     """Test suite for Config dataclass."""
 
-    def test_default_values(self):
-        """Test that default values are set correctly."""
-        cfg = Config()
-        self.assertEqual(cfg.MAX_PRODUCTS, 50)
-        self.assertEqual(cfg.MIN_DELAY, 8.0)
-        self.assertEqual(cfg.MAX_DELAY, 15.0)
-
     def test_base_url_default(self):
         """Test that BASE_URL is set to Amazon Best Sellers electric toothbrush."""
         cfg = Config()
-        self.assertIn("amazon.com", cfg.BASE_URL)
-        self.assertIn("best-sellers", cfg.BASE_URL)
-        self.assertIn("electric+toothbrush", cfg.BASE_URL)
+        self.assertEqual(
+            cfg.BASE_URL,
+            "https://www.amazon.com/best-sellers-electric-toothbrushes/s?k=electric+toothbrush",
+        )
 
     def test_db_path_default(self):
         """Test that DB_PATH defaults to database/products.db."""

@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass, field
 
 
-@dataclass
+@dataclass(frozen=True)
 class Config:
     """Configuration settings for the Amazon scraper."""
 
@@ -21,9 +21,10 @@ class Config:
 
     def __post_init__(self):
         """Read environment variables for proxy settings."""
-        self.PROXY_PROVIDER = os.getenv("PROXY_PROVIDER", "")
-        self.PROXY_USERNAME = os.getenv("PROXY_USERNAME", "")
-        self.PROXY_PASSWORD = os.getenv("PROXY_PASSWORD", "")
+        # Use object.__setattr__ because dataclass is frozen
+        object.__setattr__(self, "PROXY_PROVIDER", os.getenv("PROXY_PROVIDER", ""))
+        object.__setattr__(self, "PROXY_USERNAME", os.getenv("PROXY_USERNAME", ""))
+        object.__setattr__(self, "PROXY_PASSWORD", os.getenv("PROXY_PASSWORD", ""))
 
 
 config = Config()
