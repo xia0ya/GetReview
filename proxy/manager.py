@@ -1,16 +1,33 @@
 """Proxy manager module for handling proxy rotation and configuration."""
 
 import os
+from enum import Enum
 from typing import List, Optional
 
 from config import config
+
+from proxy.system_proxy import get_system_proxy
+
+
+class ProxyMode(Enum):
+    """Proxy mode selection."""
+    SYSTEM = "system"      # Read from Windows system proxy settings
+    MANUAL = "manual"      # User-provided proxy string
+    NONE = "none"          # No proxy
 
 
 class ProxyManager:
     """Manages proxy list and rotation for Playwright browser automation."""
 
-    def __init__(self) -> None:
-        """Initialize ProxyManager with empty state."""
+    def __init__(self, mode: ProxyMode = ProxyMode.SYSTEM, manual_proxy: Optional[str] = None) -> None:
+        """Initialize ProxyManager with proxy mode.
+
+        Args:
+            mode: Proxy mode (SYSTEM, MANUAL, or NONE).
+            manual_proxy: Manual proxy string in format "ip:port:user:pass" or "ip:port".
+        """
+        self.mode = mode
+        self.manual_proxy = manual_proxy
         self._proxies: List[dict] = []
         self._current_index: int = 0
 
@@ -55,12 +72,69 @@ class ProxyManager:
 
         return proxies
 
+    def _parse_manual_proxy(self, proxy_str: str) -> Optional[dict]:
+        """Parse manual proxy string.
+
+        Args:
+            proxy_str: Proxy string in format "ip:port:user:pass" or "ip:port".
+
+        Returns:
+            Proxy dictionary with server, username, password keys, or None if invalid.
+        """
+        if not proxy_str:
+            return None
+
+        parts = proxy_str.strip().split(":")
+
+        if len(parts) == 4:
+            # Full format: ip:port:username:password
+            return {
+                "server": f"{parts[0]}:{parts[1]}",
+                "username": parts[2],
+                "password": parts[3],
+            }
+        elif len(parts) == 2:
+            # Short format: ip:port (no authentication)
+            return {
+                "server": f"{parts[0]}:{parts[1]}",
+                "username": None,
+                "password": None,
+            }
+
+        return None
+
     def get_proxy(self) -> Optional[object]:
-        """Get the current proxy in Playwright format.
+        """Get the current proxy in Playwright format based on mode.
 
         Returns:
             Proxy object with server, username, password attributes, or None if no proxies.
         """
+        if self.mode == ProxyMode.NONE:
+            return None
+
+        if self.mode == ProxyMode.SYSTEM:
+            system_proxy = get_system_proxy()
+            if system_proxy is None:
+                return None
+            return _PlaywrightProxy(
+                server=system_proxy["server"],
+                username=system_proxy.get("username"),
+                password=system_proxy.get("password"),
+            )
+
+        if self.mode == ProxyMode.MANUAL:
+            if not self.manual_proxy:
+                return None
+            parsed = self._parse_manual_proxy(self.manual_proxy)
+            if parsed is None:
+                return None
+            return _PlaywrightProxy(
+                server=f"http://{parsed['server']}",
+                username=parsed.get("username"),
+                password=parsed.get("password"),
+            )
+
+        # Fallback to env-based proxy list
         if not self._proxies:
             self._proxies = self._load_proxies()
 
@@ -80,6 +154,10 @@ class ProxyManager:
         Returns:
             Next proxy object in Playwright format, or None if no proxies.
         """
+        if self.mode != ProxyMode.MANUAL:
+            # Only rotate for MANUAL mode with env-based proxy list
+            return self.get_proxy()
+
         if not self._proxies:
             self._proxies = self._load_proxies()
 
@@ -89,17 +167,26 @@ class ProxyManager:
         self._current_index = (self._current_index + 1) % len(self._proxies)
         return self.get_proxy()
 
+    def set_manual_proxy(self, proxy_str: str) -> None:
+        """Set manual proxy string.
+
+        Args:
+            proxy_str: Proxy string in format "ip:port:user:pass" or "ip:port".
+        """
+        self.mode = ProxyMode.MANUAL
+        self.manual_proxy = proxy_str
+
 
 class _PlaywrightProxy:
     """Internal class representing a Playwright proxy configuration."""
 
-    def __init__(self, server: str, username: str, password: str) -> None:
+    def __init__(self, server: str, username: Optional[str] = None, password: Optional[str] = None) -> None:
         """Initialize Playwright proxy.
 
         Args:
             server: Proxy server URL (e.g., http://192.168.1.1:8080).
-            username: Proxy authentication username.
-            password: Proxy authentication password.
+            username: Proxy authentication username (optional).
+            password: Proxy authentication password (optional).
         """
         self.server = server
         self.username = username
