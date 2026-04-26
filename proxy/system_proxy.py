@@ -53,7 +53,11 @@ def get_system_proxy() -> Optional[dict]:
                     # Check if it has authentication (user:pass@ip:port format)
                     if "@" in proxy_value:
                         auth_part, server_part = proxy_value.split("@")
-                        user, password = auth_part.split(":")
+                        if ":" in auth_part:
+                            user, password = auth_part.split(":", 1)  # split(..., 1) in case password contains ":"
+                        else:
+                            # Auth format without password: user@server:port
+                            user, password = auth_part, ""
                         return {
                             "server": f"http://{server_part}",
                             "username": user,

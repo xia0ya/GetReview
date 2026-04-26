@@ -31,6 +31,12 @@ class ProxyManager:
         self._proxies: List[dict] = []
         self._current_index: int = 0
 
+        # Add manual_proxy to _proxies for rotation support
+        if mode == ProxyMode.MANUAL and manual_proxy:
+            parsed = self._parse_manual_proxy(manual_proxy)
+            if parsed:
+                self._proxies.append(parsed)
+
     def _load_proxies(self) -> List[dict]:
         """Load proxies from PROXY_LIST environment variable.
 
@@ -76,7 +82,7 @@ class ProxyManager:
         """Parse manual proxy string.
 
         Args:
-            proxy_str: Proxy string in format "ip:port:user:pass" or "ip:port".
+            proxy_str: Proxy string in format "user@ip:port", "ip:port:user:pass" or "ip:port".
 
         Returns:
             Proxy dictionary with server, username, password keys, or None if invalid.
@@ -84,7 +90,23 @@ class ProxyManager:
         if not proxy_str:
             return None
 
-        parts = proxy_str.strip().split(":")
+        proxy_str = proxy_str.strip()
+
+        # Check for user@ip:port format
+        if "@" in proxy_str:
+            parts = proxy_str.split("@")
+            if len(parts) == 2:
+                user = parts[0]
+                server_part = parts[1]
+                server_parts = server_part.split(":")
+                if len(server_parts) == 2:
+                    return {
+                        "server": f"{server_parts[0]}:{server_parts[1]}",
+                        "username": user,
+                        "password": "",
+                    }
+
+        parts = proxy_str.split(":")
 
         if len(parts) == 4:
             # Full format: ip:port:username:password
@@ -123,18 +145,17 @@ class ProxyManager:
             )
 
         if self.mode == ProxyMode.MANUAL:
-            if not self.manual_proxy:
+            # Return proxy from _proxies list (supports rotation)
+            if not self._proxies:
                 return None
-            parsed = self._parse_manual_proxy(self.manual_proxy)
-            if parsed is None:
-                return None
+            proxy_dict = self._proxies[self._current_index]
             return _PlaywrightProxy(
-                server=f"http://{parsed['server']}",
-                username=parsed.get("username"),
-                password=parsed.get("password"),
+                server=f"http://{proxy_dict['server']}",
+                username=proxy_dict.get("username"),
+                password=proxy_dict.get("password"),
             )
 
-        # Fallback to env-based proxy list
+        # SYSTEM/NONE mode: fallback to env-based proxy list
         if not self._proxies:
             self._proxies = self._load_proxies()
 
@@ -154,17 +175,16 @@ class ProxyManager:
         Returns:
             Next proxy object in Playwright format, or None if no proxies.
         """
-        if self.mode != ProxyMode.MANUAL:
-            # Only rotate for MANUAL mode with env-based proxy list
+        if self.mode == ProxyMode.MANUAL:
+            # Rotate through _proxies list (manual_proxy is added in __init__)
+            if not self._proxies:
+                return None
+            self._current_index = (self._current_index + 1) % len(self._proxies)
             return self.get_proxy()
 
-        if not self._proxies:
-            self._proxies = self._load_proxies()
-
-        if not self._proxies:
-            return None
-
-        self._current_index = (self._current_index + 1) % len(self._proxies)
+        # SYSTEM/NONE mode: rotation not supported via rotate().
+        # These modes obtain proxy from system settings each time get_proxy() is called.
+        # If you need rotation, use MANUAL mode with proxy list in PROXY_LIST env var.
         return self.get_proxy()
 
     def set_manual_proxy(self, proxy_str: str) -> None:
@@ -175,6 +195,12 @@ class ProxyManager:
         """
         self.mode = ProxyMode.MANUAL
         self.manual_proxy = proxy_str
+        self._current_index = 0
+        # Add to _proxies for rotation support
+        self._proxies = []
+        parsed = self._parse_manual_proxy(proxy_str)
+        if parsed:
+            self._proxies.append(parsed)
 
 
 class _PlaywrightProxy:
