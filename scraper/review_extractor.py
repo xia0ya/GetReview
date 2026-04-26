@@ -65,6 +65,136 @@ class ReviewExtractor:
 
         return negative_reviews
 
+    def extract_all_reviews(self, page: Page) -> List[ExtractedReview]:
+        """Extract all reviews from the page using JavaScript.
+
+        Args:
+            page: Playwright Page object containing reviews.
+
+        Returns:
+            List of ExtractedReview objects for all reviews on the page.
+        """
+        # 等待页面稳定
+        page.wait_for_timeout(3000)
+
+        # 用 JS 提取所有评论数据
+        reviews_data = page.evaluate("""
+            () => {
+                const reviews = [];
+                const reviewEls = document.querySelectorAll('[data-hook="review"]');
+                reviewEls.forEach(el => {
+                    // 提取评分
+                    let rating = null;
+                    const ratingEl = el.querySelector('[data-hook="review-star-rating"]');
+                    if (ratingEl) {
+                        const match = ratingEl.textContent.match(/([\\d.]+)/);
+                        if (match) rating = parseFloat(match[1]);
+                    }
+
+                    // 提取日期
+                    let date = '';
+                    const dateEl = el.querySelector('[data-hook="review-date"]');
+                    if (dateEl) date = dateEl.textContent;
+
+                    // 提取内容
+                    let content = '';
+                    const bodyEl = el.querySelector('[data-hook="review-body"]');
+                    if (bodyEl) content = bodyEl.innerText;
+
+                    // 检查Vine
+                    const vineEl = el.querySelector('[data-hook="vine-badge"]');
+                    const isVine = vineEl !== null;
+
+                    if (rating !== null) {
+                        reviews.push({ rating, date, content, is_vine: isVine });
+                    }
+                });
+                return reviews;
+            }
+        """)
+
+        print(f"  -> JS提取到 {len(reviews_data)} 条评论")
+
+        return [
+            ExtractedReview(
+                rating=r["rating"],
+                date=r["date"],
+                content=r["content"],
+                is_vine=r["is_vine"]
+            )
+            for r in reviews_data
+        ]
+
+    def extract_reviews(
+        self,
+        page: Page,
+        min_rating: Optional[float] = None
+    ) -> List[ExtractedReview]:
+        """Extract reviews from the page, optionally filtered by rating.
+
+        Uses JavaScript extraction for consistent and complete data extraction.
+
+        Args:
+            page: Playwright Page object containing reviews.
+            min_rating: Minimum rating to include (None = include all).
+
+        Returns:
+            List of ExtractedReview objects.
+        """
+        # 等待页面稳定
+        page.wait_for_timeout(3000)
+
+        # 用 JS 提取所有评论数据
+        reviews_data = page.evaluate("""
+            () => {
+                const reviews = [];
+                const reviewEls = document.querySelectorAll('[data-hook="review"]');
+                reviewEls.forEach(el => {
+                    // 提取评分
+                    let rating = null;
+                    const ratingEl = el.querySelector('[data-hook="review-star-rating"]');
+                    if (ratingEl) {
+                        const match = ratingEl.textContent.match(/([\\d.]+)/);
+                        if (match) rating = parseFloat(match[1]);
+                    }
+
+                    // 提取日期
+                    let date = '';
+                    const dateEl = el.querySelector('[data-hook="review-date"]');
+                    if (dateEl) date = dateEl.textContent;
+
+                    // 提取内容
+                    let content = '';
+                    const bodyEl = el.querySelector('[data-hook="review-body"]');
+                    if (bodyEl) content = bodyEl.innerText;
+
+                    // 检查Vine
+                    const vineEl = el.querySelector('[data-hook="vine-badge"]');
+                    const isVine = vineEl !== null;
+
+                    if (rating !== null) {
+                        reviews.push({ rating, date, content, is_vine: isVine });
+                    }
+                });
+                return reviews;
+            }
+        """)
+
+        print(f"  -> JS提取到 {len(reviews_data)} 条评论")
+
+        result = []
+        for r in reviews_data:
+            if min_rating is not None and r["rating"] < min_rating:
+                continue
+            result.append(ExtractedReview(
+                rating=r["rating"],
+                date=r["date"],
+                content=r["content"],
+                is_vine=r["is_vine"]
+            ))
+
+        return result
+
     def _get_review_elements(self, page: Page) -> List[Locator]:
         """Get all review container elements from the page.
 
@@ -87,7 +217,7 @@ class ReviewExtractor:
         """
         try:
             rating_locator = element.locator(self.SELECTOR_STAR_RATING)
-            rating_text = rating_locator.get_attribute("aria-label")
+            rating_text = rating_locator.inner_text()
             if rating_text:
                 # Rating format: "4.5 out of 5 stars" or similar
                 parts = rating_text.split()
