@@ -3,10 +3,10 @@ from typing import Optional
 
 import customtkinter as ctk
 
-from config_panel import ConfigPanel
-from link_input import LinkInput
-from log_view import LogView
-from progress_view import ProgressView
+from .config_panel import ConfigPanel
+from .link_input import LinkInput
+from .log_view import LogView
+from .progress_view import ProgressView
 from proxy.manager import ProxyManager
 from rate_limiter import RateLimiter
 from scraper.review_extractor import ReviewExtractor
