@@ -1,0 +1,30 @@
+"""FastAPI应用入口"""
+import os
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pathlib import Path
+
+from routes import auth, dashboard, reviews, analytics, export
+
+BASE_DIR = Path(__file__).parent
+
+app = FastAPI(title="Amazon评论爬虫")
+
+# 静态文件
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+
+# 模板
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
+
+# 注册路由
+app.include_router(auth.router, prefix="", tags=["认证"])
+app.include_router(dashboard.router, prefix="", tags=["首页"])
+app.include_router(reviews.router, prefix="", tags=["评论"])
+app.include_router(analytics.router, prefix="", tags=["分析"])
+app.include_router(export.router, prefix="", tags=["导出"])
+
+@app.get("/")
+async def root():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/dashboard")
