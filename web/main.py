@@ -7,9 +7,12 @@ from pathlib import Path
 
 from routes import auth, dashboard, reviews, analytics, export
 
+from starlette.middleware.sessions import SessionMiddleware
+
 BASE_DIR = Path(__file__).parent
 
 app = FastAPI(title="Amazon评论爬虫")
+app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
 
 # 静态文件
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
