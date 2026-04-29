@@ -142,6 +142,24 @@ class DatabaseStore:
         cursor.execute("SELECT DISTINCT brand FROM reviews ORDER BY brand")
         return [row[0] for row in cursor.fetchall()]
 
+    def get_all_reviews(self) -> list:
+        """获取所有评论"""
+        cursor = self.conn.cursor()
+        cursor.execute("SELECT asin, brand, rating, date, content, is_vine, collected_at FROM reviews ORDER BY id DESC")
+        rows = cursor.fetchall()
+        return [
+            Review(
+                asin=row[0],
+                brand=row[1],
+                rating=row[2],
+                date=row[3],
+                content=row[4],
+                is_vine=bool(row[5]),
+                collected_at=row[6],
+            )
+            for row in rows
+        ]
+
     def close(self) -> None:
         """Close the database connection."""
         self.conn.close()
