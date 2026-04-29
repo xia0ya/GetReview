@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request, HTTPException, Form
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 
-from services.user_service import UserService
+from web.services.user_service import UserService
 
 router = APIRouter()
 templates = Jinja2Templates(directory="web/templates")

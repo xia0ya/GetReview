@@ -3,8 +3,8 @@ from fastapi import APIRouter, Request, Form
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 
-from services.scraper_service import ScraperService
-from utils.decorators import login_required, get_current_user
+from web.services.scraper_service import ScraperService
+from web.utils.decorators import login_required, get_current_user
 from core.link_parser import LinkParser
 
 router = APIRouter()

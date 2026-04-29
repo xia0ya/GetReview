@@ -1,13 +1,9 @@
 """评论列表路由"""
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
 from fastapi import APIRouter, Request, Query
 from fastapi.templating import Jinja2Templates
 
 from database.store import DatabaseStore
-from utils.decorators import login_required, get_current_user
+from web.utils.decorators import login_required, get_current_user
 
 router = APIRouter()
 templates = Jinja2Templates(directory="web/templates")

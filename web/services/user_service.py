@@ -1,5 +1,5 @@
 """用户服务"""
-from models.user import User, authenticate, get_user_by_username, init_users_table
+from web.models.user import User, authenticate, get_user_by_username, init_users_table
 
 class UserService:
     @staticmethod
