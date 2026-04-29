@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from web.config import DATABASE_PATH
+from web.settings import DATABASE_PATH
 
 @dataclass
 class User:
