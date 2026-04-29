@@ -19,7 +19,8 @@ router = APIRouter()
 async def export_reviews(
     request: Request,
     asin: str = Query(None),
-    min_rating: int = Query(None, ge=1, le=5)
+    min_rating: int = Query(None, ge=1, le=5),
+    max_rating: int = Query(None, ge=1, le=5)
 ):
     db = DatabaseStore()
     reviews = db.get_all_reviews()
@@ -30,6 +31,8 @@ async def export_reviews(
         reviews = [r for r in reviews if r.asin == asin]
     if min_rating:
         reviews = [r for r in reviews if r.rating >= min_rating]
+    if max_rating:
+        reviews = [r for r in reviews if r.rating <= max_rating]
 
     # 生成CSV
     def generate():
