@@ -1,1 +1,42 @@
 .worktrees/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# Database
+*.db
+!database/.gitkeep
+
+# Playwright
+.playwright-mcp/
+.playwright/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+venv/
+
+# CSV exports
+*.csv
+!sample*.csv
+
+# Logs
+*.log
+
+# Cookies (sensitive)
+cookies.json

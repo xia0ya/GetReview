@@ -16,10 +16,22 @@ class AnalyticsService:
                       'cheap', 'weak', 'dim', 'flickering', 'problem', 'issue', 'return', 'refund'}
 
     @classmethod
-    def get_basic_stats(cls) -> dict:
+    def _apply_filters(cls, reviews, asin=None, min_rating=None, max_rating=None):
+        """应用筛选条件"""
+        if asin:
+            reviews = [r for r in reviews if r.asin == asin]
+        if min_rating:
+            reviews = [r for r in reviews if r.rating >= min_rating]
+        if max_rating:
+            reviews = [r for r in reviews if r.rating <= max_rating]
+        return reviews
+
+    @classmethod
+    def get_basic_stats(cls, asin=None, min_rating=None, max_rating=None) -> dict:
         """基础统计"""
         db = DatabaseStore()
         reviews = db.get_all_reviews()
+        reviews = cls._apply_filters(reviews, asin, min_rating, max_rating)
         db.close()
 
         if not reviews:
@@ -42,10 +54,11 @@ class AnalyticsService:
         }
 
     @classmethod
-    def get_keyword_analysis(cls, limit: int = 20) -> dict:
+    def get_keyword_analysis(cls, asin=None, min_rating=None, max_rating=None, limit: int = 20) -> dict:
         """关键词分析"""
         db = DatabaseStore()
         reviews = db.get_all_reviews()
+        reviews = cls._apply_filters(reviews, asin, min_rating, max_rating)
         db.close()
 
         positive_words = []
@@ -72,10 +85,11 @@ class AnalyticsService:
         }
 
     @classmethod
-    def get_sentiment_analysis(cls) -> dict:
+    def get_sentiment_analysis(cls, asin=None, min_rating=None, max_rating=None) -> dict:
         """情感分析"""
         db = DatabaseStore()
         reviews = db.get_all_reviews()
+        reviews = cls._apply_filters(reviews, asin, min_rating, max_rating)
         db.close()
 
         positive = 0
@@ -107,10 +121,11 @@ class AnalyticsService:
         }
 
     @classmethod
-    def get_time_trend(cls) -> list:
+    def get_time_trend(cls, asin=None, min_rating=None, max_rating=None) -> list:
         """时间趋势 - 按月统计"""
         db = DatabaseStore()
         reviews = db.get_all_reviews()
+        reviews = cls._apply_filters(reviews, asin, min_rating, max_rating)
         db.close()
 
         monthly = {}

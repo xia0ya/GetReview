@@ -5,6 +5,33 @@
 {% block content %}
 <h1 class="text-2xl font-bold mb-6">数据分析</h1>
 
+<div class="bg-white rounded-lg shadow p-4 mb-6">
+    <form method="get" class="flex flex-wrap gap-4 items-end">
+        <div>
+            <label class="block text-gray-700 text-sm mb-1">ASIN筛选</label>
+            <select name="asin" class="border rounded px-3 py-2">
+                <option value="">全部</option>
+                {% for a in asins %}
+                <option value="{{ a }}" {% if filters.asin == a %}selected{% endif %}>{{ a }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-gray-700 text-sm mb-1">最低评分</label>
+            <input type="number" name="min_rating" min="1" max="5" value="{{ filters.min_rating or '' }}"
+                class="border rounded px-3 py-2 w-20" placeholder="1-5">
+        </div>
+        <div>
+            <label class="block text-gray-700 text-sm mb-1">最高评分</label>
+            <input type="number" name="max_rating" min="1" max="5" value="{{ filters.max_rating or '' }}"
+                class="border rounded px-3 py-2 w-20" placeholder="1-5">
+        </div>
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+            筛选
+        </button>
+    </form>
+</div>
+
 {% if stats.total_reviews == 0 %}
 <div class="bg-white rounded-lg shadow p-8 text-center text-gray-500">
     暂无数据，请先爬取评论

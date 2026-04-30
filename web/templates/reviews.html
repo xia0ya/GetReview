@@ -19,17 +19,34 @@
         <div>
             <label class="block text-gray-700 text-sm mb-1">最低评分</label>
             <input type="number" name="min_rating" min="1" max="5" value="{{ filters.min_rating or '' }}"
-                class="border rounded px-3 py-2 w-20">
+                class="border rounded px-3 py-2 w-20" placeholder="1-5">
         </div>
         <div>
             <label class="block text-gray-700 text-sm mb-1">最高评分</label>
             <input type="number" name="max_rating" min="1" max="5" value="{{ filters.max_rating or '' }}"
-                class="border rounded px-3 py-2 w-20">
+                class="border rounded px-3 py-2 w-20" placeholder="1-5">
         </div>
         <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
             筛选
         </button>
+        {% if filters.asin %}
+        <a href="/reviews/export?asin={{ filters.asin }}" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+            导出当前ASIN
+        </a>
+        {% endif %}
+        <a href="/reviews/export" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+            导出全部
+        </a>
     </form>
+    {% if filters.asin %}
+    <form method="post" action="/reviews/delete" class="inline mt-2"
+        onsubmit="return confirm('确定要删除 ASIN {{ filters.asin }} 的所有评论吗？')">
+        <input type="hidden" name="asin" value="{{ filters.asin }}">
+        <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+            删除当前ASIN评论
+        </button>
+    </form>
+    {% endif %}
 </div>
 
 <div class="bg-white rounded-lg shadow overflow-hidden">
@@ -68,14 +85,17 @@
     {% endif %}
 </div>
 
-{% if pagination.pages > 1 %}
+{% if pagination.pages > 0 %}
 <div class="mt-4 flex justify-center space-x-2">
     {% for p in range(1, pagination.pages + 1) %}
-    <a href="?page={{ p }}&asin={{ filters.asin or '' }}"
+    <a href="?page={{ p }}&asin={{ filters.asin or '' }}&min_rating={{ filters.min_rating or '' }}&max_rating={{ filters.max_rating or '' }}"
         class="px-3 py-1 rounded {% if p == pagination.page %}bg-blue-600 text-white{% else %}bg-gray-200{% endif %}">
         {{ p }}
     </a>
     {% endfor %}
+</div>
+<div class="mt-4 text-center text-gray-500">
+    共 {{ pagination.total }} 条评论，第 {{ pagination.page }}/{{ pagination.pages }} 页
 </div>
 {% endif %}
 {% endblock %}
