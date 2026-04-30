@@ -1,17 +1,23 @@
 """导出路由"""
+import csv
+import sys
+from pathlib import Path
 from datetime import datetime
 
-from fastapi import APIRouter, Query
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+from fastapi import APIRouter, Request, Query
 from fastapi.responses import StreamingResponse
 
 from database.store import DatabaseStore
-from web.utils.decorators import login_required
+from utils.decorators import login_required
 
 router = APIRouter()
 
 @router.get("/export")
 @login_required
 async def export_reviews(
+    request: Request,
     asin: str = Query(None),
     min_rating: int = Query(None, ge=1, le=5),
     max_rating: int = Query(None, ge=1, le=5)
