@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pathlib import Path
 
-from web.routes import auth, dashboard, reviews, analytics, export, help
+from web.routes import auth, dashboard, reviews, analytics, export, help, users
 from web.settings import SECRET_KEY
 
 from starlette.middleware.sessions import SessionMiddleware
@@ -28,6 +28,7 @@ app.include_router(reviews.router, prefix="", tags=["评论"])
 app.include_router(analytics.router, prefix="", tags=["分析"])
 app.include_router(export.router, prefix="", tags=["导出"])
 app.include_router(help.router, prefix="", tags=["帮助"])
+app.include_router(users.router, prefix="", tags=["用户"])
 
 @app.get("/")
 async def root():
